@@ -4,26 +4,20 @@
 const { hasSession, hasBearer } = require('../lib/auth');
 
 const routes = {
-  // existing tracker endpoints
-  today: require('../lib/handlers/today'),
-  logs: require('../lib/handlers/logs'),
-  weight: require('../lib/handlers/weight'),
-  activities: require('../lib/handlers/activities'),
-  food: require('../lib/handlers/food'),
-  sleep: require('../lib/handlers/sleep'),
-  notes: require('../lib/handlers/notes'),
-  routine: require('../lib/handlers/routine'),
-  stats: require('../lib/handlers/stats'),
-  insights: require('../lib/handlers/insights'),
-  init: require('../lib/handlers/init'),
-  // life tracker additions
   auth: require('../lib/handlers/auth'),
+  home: require('../lib/handlers/home'),
+  workout: require('../lib/handlers/workout'),
+  weight: require('../lib/handlers/weight'),
+  food: require('../lib/handlers/food'),
+  lists: require('../lib/handlers/lists'),
+  week: require('../lib/handlers/week'),
   settings: require('../lib/handlers/settings'),
   plaid: require('../lib/handlers/plaid'),
   money: require('../lib/handlers/money'),
   health: require('../lib/handlers/health'),
   screentime: require('../lib/handlers/screentime'),
   review: require('../lib/handlers/review'),
+  init: require('../lib/handlers/init'),
 };
 
 // Requests that may arrive without the browser session:

@@ -52,7 +52,7 @@ test('unknown route is 404', async () => {
 });
 
 test('data routes need a session', async () => {
-  for (const route of ['today', 'money/summary', 'plaid/sync', 'review/generate', 'health', 'init']) {
+  for (const route of ['home', 'lists', 'week', 'workout', 'money/summary', 'plaid/sync', 'review/generate', 'health', 'init']) {
     assert.strictEqual((await call({ route, query: { date: '2027-01-05' } })).status, 401, route);
   }
 });
@@ -70,9 +70,9 @@ test('login sets a secure HttpOnly cookie that opens data routes', async () => {
   const cookie = c.split(';')[0];
   const me = await call({ route: 'auth/me', headers: { cookie } });
   assert.strictEqual(me.status, 200);
-  const today = await call({ route: 'today', headers: { cookie }, query: { date: '2027-01-05' } });
-  assert.strictEqual(today.status, 200);
-  assert.ok(!('access-control-allow-origin' in today.headers), 'wildcard CORS stripped');
+  const w = await call({ route: 'weight', headers: { cookie } });
+  assert.strictEqual(w.status, 200);
+  assert.ok(!('access-control-allow-origin' in w.headers), 'wildcard CORS stripped');
 });
 
 test('tampered cookie is refused', async () => {
@@ -130,4 +130,42 @@ test('missing SESSION_SECRET fails closed', () => {
   delete process.env.SESSION_SECRET;
   assert.strictEqual(auth.hasSession({ headers: { cookie: 'lt_session=a.b' } }), false);
   process.env.SESSION_SECRET = saved;
+});
+
+test('payday countdown steps every 14 days from a known payday', () => {
+  const { nextPayday } = require('../lib/handlers/home');
+  assert.deepStrictEqual(nextPayday('2026-11-20', 14, '2027-01-01'), { date: '2027-01-01', inDays: 0 });
+  assert.deepStrictEqual(nextPayday('2026-11-20', 14, '2027-01-02'), { date: '2027-01-15', inDays: 13 });
+  assert.deepStrictEqual(nextPayday('2026-11-20', 14, '2027-01-12'), { date: '2027-01-15', inDays: 3 });
+  assert.deepStrictEqual(nextPayday('2027-02-01', 14, '2027-01-12'), { date: '2027-02-01', inDays: 20 });
+  assert.strictEqual(nextPayday('bad', 14, '2027-01-12'), null);
+});
+
+test('workout toggle rejects unknown types and maps soccer to football', async () => {
+  const cookie = await sessionCookie();
+  const h = { cookie, 'x-trackr': '1' };
+  assert.strictEqual((await call({ route: 'workout', method: 'POST', headers: h, body: { date: '2027-01-05', type: 'yoga-dance', on: true } })).status, 400);
+  queries.length = 0;
+  const r = await call({ route: 'workout', method: 'POST', headers: h, body: { date: '2027-01-05', type: 'soccer', on: true } });
+  assert.strictEqual(r.status, 200);
+  assert.ok(queries.some(q => /INSERT INTO activity_logs/.test(q.text) && q.values.includes('football')));
+});
+
+test('lists reject unknown actions and empty items', async () => {
+  const cookie = await sessionCookie();
+  const h = { cookie, 'x-trackr': '1' };
+  assert.strictEqual((await call({ route: 'lists', method: 'POST', headers: h, body: { action: 'dropTables' } })).status, 400);
+  assert.strictEqual((await call({ route: 'lists', method: 'POST', headers: h, body: { action: 'addItem', list_id: 1, text: '   ' } })).status, 400);
+  assert.strictEqual((await call({ route: 'lists', method: 'POST', headers: h, body: { action: 'addItem', list_id: 1, text: 'Learn Clair de Lune intro' } })).status, 200);
+});
+
+test('loan payment needs the remaining balance in rupees', async () => {
+  const cookie = await sessionCookie();
+  const h = { cookie, 'x-trackr': '1' };
+  assert.strictEqual((await call({ route: 'money/loan', method: 'POST', headers: h, body: { paid_inr: 100000 } })).status, 400);
+  queries.length = 0;
+  const r = await call({ route: 'money/loan', method: 'POST', headers: h, body: { date: '2027-01-15', paid_inr: '3,75,000', remaining_inr: 1450000 } });
+  assert.strictEqual(r.status, 200);
+  const ins = queries.find(q => /INSERT INTO loan_payments/.test(q.text));
+  assert.deepStrictEqual(ins.values, ['2027-01-15', 375000, 1450000]);
 });

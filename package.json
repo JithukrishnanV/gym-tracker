@@ -1,7 +1,7 @@
 {
-  "name": "gym-tracker",
+  "name": "daybook",
   "version": "1.0.0",
-  "description": "Personal life tracker: gym, diet, routine, money, health and weekly check-in",
+  "description": "Daybook: a personal daily log for workouts, weight, goals, money and food",
   "private": true,
   "dependencies": {
     "@neondatabase/serverless": "^0.9.4"

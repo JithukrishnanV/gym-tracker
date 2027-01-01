@@ -1,15 +1,19 @@
-# TRACKR — personal life tracker
+# Daybook
 
-Gym, diet and routine tracking, plus money (bank sync through Plaid), Apple Health data from an iPhone Shortcut, weekly screen time, and an AI weekly check-in. Single user, hosted on Vercel with a Neon Postgres database.
+A personal daily log: whether you worked out, daily weight, goal lists (piano, Spanish, tax return and any you add), a paycheck countdown, the education loan in rupees, money synced from your bank through Plaid, a food log, weekly notes and an AI weekly check-in. Single user, hosted on Vercel with a Neon Postgres database.
 
-## What changed in this version
+## Screens
 
-- **Sign-in required.** Every API route now needs a session cookie (password login). Before this, anyone with the URL could read and change the data.
-- **One serverless function.** All routes go through `api/index.js`; handlers live in `lib/handlers/`. The Hobby plan allows 12 functions per deployment and the app was already at 11.
-- **Local dates.** Dates were computed in UTC, so anything logged after 4pm Pacific landed on the next day. They now use the phone's local date.
-- **Football days are a setting** (default Tue, Thu, Sun), and Ride and Hike are new activity types.
-- **Money tab:** balances, this week's spending against a budget, spending by category and by month, recent transactions, and an education-loan balance log.
-- **Weekly check-in** on Home, written by Claude every Thursday evening or on demand, with a weekly screen-time entry.
+- **Today:** worked-out chips and a 7-day strip, weight entry with a warning when today's is missing, tiles for payday, the tax deadline and the loan, Saturday's plan and the best moment of the week, goal progress, and the weekly check-in with screen time.
+- **Lists:** goal lists with an optional target and target date, items you add and check off, and the history of best moments.
+- **Money:** balances, this week's spending against a budget, the rupee loan (log what you paid and what's left), emergency fund progress, spending by category and by month, accounts and recent transactions.
+- **Food:** a simple daily log by meal with calorie and protein totals, and quick re-add of recent foods.
+
+All API routes need sign-in and go through one serverless function (`api/index.js`); handlers live in `lib/handlers/`. After updating, open `/api/init` once: it adds new tables and seeds the Piano, Spanish and Tax return lists on a fresh database. Older tables (workouts, routine, sleep) are kept, so no data is deleted.
+
+## Daily weight reminder
+
+The app warns you on Today when the day's weight is missing. For a phone notification, add a repeating iPhone Reminder ("Log weight", every day at 8:00) with the app's URL in the reminder's URL field, or add Daybook to your Home Screen (Share → Add to Home Screen) so it opens like an app.
 
 ## Environment variables (Vercel → Project → Settings → Environment Variables)
 
@@ -42,7 +46,7 @@ Access tokens are stored encrypted (AES-256-GCM). Spending totals leave out tran
 
 If Apple Health is turned on in the Whoop app's integrations, Whoop's sleep and heart data reach Apple Health, and this one Shortcut covers both.
 
-Build a Shortcut named **Send health to TRACKR** (action names can differ slightly between iOS versions):
+Build a Shortcut named **Send health to Daybook** (action names can differ slightly between iOS versions):
 
 1. **Find Health Samples** where Type is *Steps* and Start Date is *today*. Then **Calculate Statistics** → *Sum*. Save it as `steps`.
 2. **Find Health Samples** where Type is *Sleep Analysis* and Start Date is *in the last 1 day*. Add up the asleep durations in hours and save it as `sleep_hours`.

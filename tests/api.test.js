@@ -25,8 +25,8 @@ Module._load = function (req, ...rest) {
 };
 
 const router = require('../api/index');
-const auth = require('../api/_lib/auth');
-const { encrypt, decrypt } = require('../api/_lib/crypto');
+const auth = require('../lib/auth');
+const { encrypt, decrypt } = require('../lib/crypto');
 
 function call({ route, method = 'GET', headers = {}, body, query = {} }) {
   return new Promise(resolve => {
@@ -119,7 +119,7 @@ test('access tokens round-trip through AES-GCM and detect tampering', () => {
 });
 
 test('week starts on Monday', () => {
-  const money = require('../api/_lib/handlers/money');
+  const money = require('../lib/handlers/money');
   assert.strictEqual(money.weekStart('2027-01-07'), '2027-01-04'); // Thursday
   assert.strictEqual(money.weekStart('2027-01-10'), '2027-01-04'); // Sunday
   assert.strictEqual(money.weekStart('2027-01-04'), '2027-01-04'); // Monday

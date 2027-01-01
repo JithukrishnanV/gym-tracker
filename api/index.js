@@ -1,29 +1,29 @@
 // api/index.js — the app's only serverless function. vercel.json rewrites /api/<route> here.
 // One function keeps the project under the Hobby plan's 12-function limit and puts
 // authentication in one place.
-const { hasSession, hasBearer } = require('./_lib/auth');
+const { hasSession, hasBearer } = require('../lib/auth');
 
 const routes = {
   // existing tracker endpoints
-  today: require('./_lib/handlers/today'),
-  logs: require('./_lib/handlers/logs'),
-  weight: require('./_lib/handlers/weight'),
-  activities: require('./_lib/handlers/activities'),
-  food: require('./_lib/handlers/food'),
-  sleep: require('./_lib/handlers/sleep'),
-  notes: require('./_lib/handlers/notes'),
-  routine: require('./_lib/handlers/routine'),
-  stats: require('./_lib/handlers/stats'),
-  insights: require('./_lib/handlers/insights'),
-  init: require('./_lib/handlers/init'),
+  today: require('../lib/handlers/today'),
+  logs: require('../lib/handlers/logs'),
+  weight: require('../lib/handlers/weight'),
+  activities: require('../lib/handlers/activities'),
+  food: require('../lib/handlers/food'),
+  sleep: require('../lib/handlers/sleep'),
+  notes: require('../lib/handlers/notes'),
+  routine: require('../lib/handlers/routine'),
+  stats: require('../lib/handlers/stats'),
+  insights: require('../lib/handlers/insights'),
+  init: require('../lib/handlers/init'),
   // life tracker additions
-  auth: require('./_lib/handlers/auth'),
-  settings: require('./_lib/handlers/settings'),
-  plaid: require('./_lib/handlers/plaid'),
-  money: require('./_lib/handlers/money'),
-  health: require('./_lib/handlers/health'),
-  screentime: require('./_lib/handlers/screentime'),
-  review: require('./_lib/handlers/review'),
+  auth: require('../lib/handlers/auth'),
+  settings: require('../lib/handlers/settings'),
+  plaid: require('../lib/handlers/plaid'),
+  money: require('../lib/handlers/money'),
+  health: require('../lib/handlers/health'),
+  screentime: require('../lib/handlers/screentime'),
+  review: require('../lib/handlers/review'),
 };
 
 // Requests that may arrive without the browser session:

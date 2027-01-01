@@ -5,7 +5,7 @@ Gym, diet and routine tracking, plus money (bank sync through Plaid), Apple Heal
 ## What changed in this version
 
 - **Sign-in required.** Every API route now needs a session cookie (password login). Before this, anyone with the URL could read and change the data.
-- **One serverless function.** All routes go through `api/index.js`; handlers live in `api/_lib/handlers/`. The Hobby plan allows 12 functions per deployment and the app was already at 11.
+- **One serverless function.** All routes go through `api/index.js`; handlers live in `lib/handlers/`. The Hobby plan allows 12 functions per deployment and the app was already at 11.
 - **Local dates.** Dates were computed in UTC, so anything logged after 4pm Pacific landed on the next day. They now use the phone's local date.
 - **Football days are a setting** (default Tue, Thu, Sun), and Ride and Hike are new activity types.
 - **Money tab:** balances, this week's spending against a budget, spending by category and by month, recent transactions, and an education-loan balance log.

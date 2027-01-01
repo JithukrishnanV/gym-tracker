@@ -17,6 +17,7 @@ const routes = {
   health: require('../lib/handlers/health'),
   screentime: require('../lib/handlers/screentime'),
   review: require('../lib/handlers/review'),
+  insights: require('../lib/handlers/insights'),
   init: require('../lib/handlers/init'),
 };
 

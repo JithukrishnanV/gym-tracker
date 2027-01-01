@@ -7,7 +7,8 @@ A personal daily log: whether you worked out, daily weight, goal lists (piano, S
 - **Today:** worked-out chips and a 7-day strip, weight entry with a warning when today's is missing, tiles for payday, the tax deadline and the loan, Saturday's plan and the best moment of the week, goal progress, and the weekly check-in with screen time.
 - **Lists:** goal lists with an optional target and target date, items you add and check off, and the history of best moments.
 - **Money:** balances, this week's spending against a budget, the rupee loan (log what you paid and what's left), emergency fund progress, spending by category and by month, accounts and recent transactions.
-- **Food:** a simple daily log by meal with calorie and protein totals, and quick re-add of recent foods.
+- **Food:** a simple daily log by meal with calorie and protein totals, a 14-day calorie chart, and quick re-add of recent foods.
+- **Insights:** plain-rule findings (what needs attention, what's going well) on weight, workouts, food, spending, the loan, goals and the weekend, plus trend charts. Computed from your own data; no AI and no cost.
 
 All API routes need sign-in and go through one serverless function (`api/index.js`); handlers live in `lib/handlers/`. After updating, open `/api/init` once: it adds new tables and seeds the Piano, Spanish and Tax return lists on a fresh database. Older tables (workouts, routine, sleep) are kept, so no data is deleted.
 
@@ -67,7 +68,7 @@ Apple has no Screen Time API. Each week, type the daily average from Settings �
 
 ## Weekly check-in
 
-Runs Fridays at 03:00 UTC (Thursday evening in California) and whenever you tap **Generate**. Only weekly totals and averages are sent to the model, never raw transactions. `GET /api/review/preview` shows exactly what would be sent. Set **This quarter's focus** in ⚙️ so the suggestion matches your priorities.
+Runs only when you tap **Generate**. It calls the Anthropic API, which is billed per use (it needs API credits), so there is no automatic weekly run. The Insights tab is the free alternative: it works everything out from your own data. Only weekly totals and averages are sent to the model, never raw transactions. `GET /api/review/preview` shows exactly what would be sent. Set **This quarter's focus** in ⚙️ so the suggestion matches your priorities.
 
 ## Tests
 

@@ -268,6 +268,15 @@ textarea.inp{resize:none;min-height:72px}
 </style>
 </head>
 <body>
+<div id="login-screen" style="display:none;position:fixed;inset:0;background:var(--bg);z-index:10000;align-items:center;justify-content:center;padding:24px">
+  <form onsubmit="doLogin(event)" style="width:100%;max-width:320px">
+    <div class="app-title" style="text-align:center;margin-bottom:6px">TRACKR</div>
+    <div class="txt-sm txt-muted" style="text-align:center;margin-bottom:18px">Sign in to continue</div>
+    <input type="password" class="inp" id="login-pass" placeholder="Password" autocomplete="current-password" required>
+    <button class="btn btn-primary" style="width:100%;margin-top:10px" type="submit">Sign in</button>
+    <div id="login-err" style="color:var(--danger);font-size:12px;text-align:center;margin-top:10px"></div>
+  </form>
+</div>
 
 <!-- ═══════ HEADER ═══════ -->
 <div class="app-header">
@@ -315,8 +324,10 @@ textarea.inp{resize:none;min-height:72px}
       <div class="card-body">
         <div class="chips" id="act-chips">
           <div class="chip" onclick="pickAct('gym')">🏋️ Gym</div>
-          <div class="chip" onclick="pickAct('soccer')">⚽ Soccer</div>
+          <div class="chip" onclick="pickAct('soccer')">⚽ Football</div>
           <div class="chip" onclick="pickAct('run')">🏃 Run</div>
+          <div class="chip" onclick="pickAct('bike')">🚴 Ride</div>
+          <div class="chip" onclick="pickAct('hike')">🥾 Hike</div>
           <div class="chip" onclick="pickAct('rest')">😴 Rest</div>
         </div>
         <div id="act-dur-row" style="display:none;margin-top:10px">
@@ -502,6 +513,22 @@ textarea.inp{resize:none;min-height:72px}
   
   <div id="home-targets" style="margin-bottom:16px;display:flex;flex-direction:column;gap:8px"></div>
 
+  <div class="card">
+    <div class="card-header"><span>🧭</span><span class="card-title">Weekly check-in</span>
+      <button class="btn btn-ghost btn-sm ml-auto" id="review-btn" onclick="generateReview()">Generate</button></div>
+    <div class="card-body">
+      <div id="home-review" style="white-space:pre-wrap;font-size:13px;line-height:1.6;color:var(--text)">No check-in yet. One is written every Thursday evening, or tap Generate.</div>
+      <div id="home-review-date" class="txt-sm txt-muted" style="margin-top:6px"></div>
+      <div style="border-top:1px solid var(--border);margin-top:12px;padding-top:12px">
+        <label style="display:block;font-size:12px;margin-bottom:4px">Screen time this week (daily average, hours)</label>
+        <div style="display:flex;gap:8px">
+          <input type="number" class="inp" id="st-inp" step="0.1" min="0" max="24" placeholder="e.g. 5.6">
+          <button class="btn btn-primary btn-sm" onclick="saveScreenTime()">Save</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div class="card" onclick="goPanel('workout-detail')" style="cursor:pointer">
     <div class="card-header"><span>💪</span><span class="card-title">Workout</span><span class="ml-auto txt-sm txt-muted">Last 7 Days</span></div>
     <div class="card-body">
@@ -534,7 +561,7 @@ textarea.inp{resize:none;min-height:72px}
       <div class="cal-grid" id="cal-grid"></div>
       <div class="cal-legend">
         <div class="cal-legend-item"><div class="cal-dot dot-gym"></div>Gym</div>
-        <div class="cal-legend-item"><div class="cal-dot dot-move"></div>Soccer/Run</div>
+        <div class="cal-legend-item"><div class="cal-dot dot-move"></div>Football/Run/Ride</div>
         <div class="cal-legend-item"><div class="cal-dot dot-food"></div>Food logged</div>
         <div class="cal-legend-item"><div class="cal-dot dot-sleep"></div>Sleep tracked</div>
       </div>
@@ -626,12 +653,72 @@ textarea.inp{resize:none;min-height:72px}
   </div>
 </div>
 
-<!-- ═══════ BOTTOM NAV (4 tabs) ═══════ -->
+<!-- ═══════════════════════════════════════
+     MONEY PANEL
+══════════════════════════════════════════ -->
+<div class="panel" id="panel-money">
+  <div class="loading" id="money-spinner">Loading money…</div>
+  <div id="money-body" style="display:none">
+    <div class="stats2">
+      <div class="stat-card"><div class="stat-big" style="color:var(--accent)" id="m-cash">—</div><div class="stat-lbl">Cash</div></div>
+      <div class="stat-card"><div class="stat-big" style="color:var(--accent3)" id="m-cards">—</div><div class="stat-lbl">Cards owed</div></div>
+      <div class="stat-card"><div class="stat-big" style="color:var(--accent4)" id="m-loan">—</div><div class="stat-lbl">Education loan</div></div>
+      <div class="stat-card"><div class="stat-big" style="color:var(--accent2)" id="m-net">—</div><div class="stat-lbl">Net worth</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>🗓️</span><span class="card-title">This week</span><span class="ml-auto txt-sm txt-muted" id="m-week-lbl"></span></div>
+      <div class="card-body">
+        <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px"><span id="m-week-spent">—</span><span class="txt-muted" id="m-week-budget"></span></div>
+        <div class="pbar-bg"><div class="pbar-fill" id="m-week-bar" style="width:0%"></div></div>
+        <div class="txt-sm txt-muted" style="margin-top:8px">Excludes transfers, card and loan payments, and income.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>🎯</span><span class="card-title">Education loan</span></div>
+      <div class="card-body">
+        <div id="m-loan-chart" class="html-chart"></div>
+        <div style="display:flex;gap:8px;margin-top:12px">
+          <input type="number" class="inp" id="m-loan-inp" placeholder="Balance today in USD" step="1" min="0">
+          <button class="btn btn-primary btn-sm" onclick="saveLoan()">Save</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>📊</span><span class="card-title">This month by category</span></div>
+      <div class="card-body" id="m-cats"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>📈</span><span class="card-title">Spending by month</span></div>
+      <div class="card-body"><div id="m-monthly-chart" class="html-chart"></div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>🏦</span><span class="card-title">Accounts</span>
+        <button class="btn btn-ghost btn-sm ml-auto" onclick="syncBanks()">↻ Sync</button></div>
+      <div class="card-body">
+        <div id="m-accounts"></div>
+        <button class="btn btn-primary" style="width:100%;margin-top:10px" onclick="connectBank()">＋ Connect a bank or card</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span>🧾</span><span class="card-title">Recent transactions</span></div>
+      <div class="card-body" id="m-recent"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════ BOTTOM NAV (5 tabs) ═══════ -->
 <div class="bottom-nav">
   <div class="nav-item" onclick="goPanel('home',this)"><span class="nav-icon">🏠</span>Home</div>
   <div class="nav-item" onclick="goPanel('routine',this)"><span class="nav-icon">🌟</span>Routine</div>
   <div class="nav-item active" onclick="goPanel('workout',this)"><span class="nav-icon">💪</span>Workout</div>
   <div class="nav-item" onclick="goPanel('diet',this)"><span class="nav-icon">🍽️</span>Diet</div>
+  <div class="nav-item" onclick="goPanel('money',this)"><span class="nav-icon">💰</span>Money</div>
 </div>
 
 <div class="toast" id="toast"></div>
@@ -808,7 +895,7 @@ const CAL_TARGET = appSettings.calTarget, PRO_TARGET = 155;
    STATE
 ═══════════════════════════════════════════ */
 const DAYS=['SUN','MON','TUE','WED','THU','FRI','SAT'];
-const ACTLABELS={gym:'🏋️ Gym',soccer:'⚽ Soccer',run:'🏃 Run',rest:'😴 Rest'};
+const ACTLABELS={gym:'🏋️ Gym',soccer:'⚽ Football',run:'🏃 Run',bike:'🚴 Ride',hike:'🥾 Hike',rest:'😴 Rest'};
 
 let actualToday = new Date();
 let urlParams = new URLSearchParams(window.location.search);
@@ -834,11 +921,11 @@ let selectedWorkoutDay = null;
 /* ═══════════════════════════════════════════
    UTILS
 ═══════════════════════════════════════════ */
-function fmtDate(d){return d.toISOString().split('T')[0];}
+function fmtDate(d){const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');}
 function getSetType(){const d=new Date(today);const j=new Date(d.getFullYear(),0,1);const wk=Math.ceil(((d-j)/864e5+d.getDay()+1)/7);const cycle = wk % 3; return cycle===1 ? 'A' : (cycle===2 ? 'B' : 'C');}
 function toast(msg,ms=2200){const el=document.getElementById('toast');el.textContent=msg;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),ms);}
-function isGym(d){return['MON','TUE','WED','THU'].includes(d);}
-function isSoccer(d){return['FRI','SAT'].includes(d);}
+function isGym(d){return !!PLAN[d];}
+function isSoccer(d){return(appSettings.footballDays||['TUE','THU','SUN']).includes(d);}
 function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function fmtTime(ms){const s=Math.floor(ms/1000);const m=Math.floor(s/60);return String(m).padStart(2,'0')+':'+String(s%60).padStart(2,'0');}
 
@@ -846,10 +933,11 @@ function fmtTime(ms){const s=Math.floor(ms/1000);const m=Math.floor(s/60);return
    API
 ═══════════════════════════════════════════ */
 async function apiFetch(path,method='GET',body=null){
-  const opts={method,headers:{'Content-Type':'application/json'}};
+  const opts={method,headers:{'Content-Type':'application/json','X-Trackr':'1'},credentials:'same-origin'};
   if(body) opts.body=JSON.stringify(body);
   const res=await fetch(path,opts);
-  if(!res.ok) throw new Error('HTTP '+res.status);
+  if(res.status===401){showLogin();throw new Error('Not signed in');}
+  if(!res.ok){let m='HTTP '+res.status;try{const j=await res.json();if(j.error)m=j.error;}catch(_){}throw new Error(m);}
   return res.json();
 }
 
@@ -873,7 +961,7 @@ function renderLog(){
   const dp=PLAN[curDay];
   const dayHdr=document.getElementById('hdr-day');
   if(dp){dayHdr.innerHTML=`<div style="text-align:right"><div style="font-family:'Bebas Neue',sans-serif;font-size:22px;color:${dp.color};letter-spacing:1px">${curDay}</div><div style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px">Set ${setType}</div></div>`;}
-  else{dayHdr.innerHTML=`<div style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--muted)">${isSoccer(curDay)?'⚽ Soccer':'😴 Rest'}</div>`;}
+  else{dayHdr.innerHTML=`<div style="font-family:'Bebas Neue',sans-serif;font-size:16px;color:var(--muted)">${isSoccer(curDay)?'⚽ Football':'😴 Rest'}</div>`;}
   if(td.weight){document.getElementById('inp-weight').value=td.weight;document.getElementById('lbl-lastw').textContent='Last: '+td.weight+' lb';}
   if(td.sleep){
     if(td.sleep.hours_slept) document.getElementById('inp-sleep-hrs').value=td.sleep.hours_slept;
@@ -976,7 +1064,7 @@ function renderWorkout(){
   let useDay = selectedWorkoutDay && selectedWorkoutDay !== 'AUTO' ? selectedWorkoutDay : curDay;
 
   if(useDay==='REST' || (!isGym(useDay)&&!hasGym)){
-    if(isSoccer(useDay)){sec.innerHTML='<div class="card"><div class="card-body" style="text-align:center;padding:20px"><div style="font-size:32px">⚽</div><div style="font-size:13px;color:var(--muted);margin-top:8px">Soccer Day — log gym activity above to show workout</div></div></div>';}
+    if(isSoccer(useDay)){sec.innerHTML='<div class="card"><div class="card-body" style="text-align:center;padding:20px"><div style="font-size:32px">⚽</div><div style="font-size:13px;color:var(--muted);margin-top:8px">Football day — log gym activity above to show workout</div></div></div>';}
     else{sec.innerHTML='<div class="card"><div class="card-body" style="text-align:center;color:var(--muted);padding:20px"><div style="font-size:32px">😴</div><div style="margin-top:8px">Rest Day selected</div></div></div>';}
     return;
   }
@@ -1676,7 +1764,7 @@ function renderCalendar(){
     const ds=yr+'-'+String(mo+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
     const acts=activitiesByDate[ds]||[];
     const hasGymDay=acts.some(a=>a.type==='gym');
-    const hasMove=acts.some(a=>['soccer','run'].includes(a.type));
+    const hasMove=acts.some(a=>['soccer','run','bike','hike'].includes(a.type));
     const hasFood=!!foodByDate[ds];
     const hasSleep=!!sleepByDate[ds];
     const isToday=ds===todayDs;
@@ -1734,8 +1822,10 @@ function goPanel(id,el){
   if(id==='diet') loadFood();
   if(id==='home') {
     loadHome();
+    loadReview();
   }
   if(id==='routine') loadRoutine();
+  if(id==='money') loadMoney();
   if(id.endsWith('-detail')){
     const section=id.split('-')[0];
     switchDetailTab(section,'analysis');
@@ -1895,14 +1985,19 @@ if(isEmbed) {
   }
   loadToday();
 } else {
-  loadToday();
-  // Navigate to home by default
-  goPanel('home', document.querySelector('.nav-item[onclick*=\'home\']'));
+  (async()=>{
+    if(!(await isSignedIn())){showLogin();return;}
+    await loadServerSettings();
+    loadToday();
+    // Navigate to home by default
+    goPanel('home', document.querySelector('.nav-item[onclick*=\'home\']'));
+  })();
 }
-function saveSettings() {
+async function saveSettings() {
   appSettings.calTarget = parseInt(document.getElementById('set-cal-target').value) || 2800;
   appSettings.weightTarget = parseInt(document.getElementById('set-weight-target').value) || 160;
   appSettings.sleepTarget = parseFloat(document.getElementById('set-sleep-target').value) || 8;
+  await saveServerSettings();
   localStorage.setItem('trackr_settings', JSON.stringify(appSettings));
   closeSettings();
   location.reload();
@@ -1911,6 +2006,10 @@ function openSettings() {
   document.getElementById('set-cal-target').value = appSettings.calTarget;
   document.getElementById('set-weight-target').value = appSettings.weightTarget;
   document.getElementById('set-sleep-target').value = appSettings.sleepTarget;
+  renderFootballChips();
+  document.getElementById('set-weekly-budget').value = serverSettings.weeklyBudget ?? '';
+  document.getElementById('set-gym-target').value = serverSettings.gymDaysTarget ?? '';
+  document.getElementById('set-focus').value = serverSettings.focus ?? '';
   document.getElementById('settings-modal').classList.add('open');
 }
 function closeSettings(e) {
@@ -1955,6 +2054,217 @@ if(savedTimer) {
     if(btn) btn.innerHTML='⏹️ Stop Timer';
     updateTimer();
   }, 100);
+}
+
+/* ═══════════════════════════════════════════
+   SIGN-IN
+═══════════════════════════════════════════ */
+function showLogin(){
+  const el=document.getElementById('login-screen');
+  if(el){el.style.display='flex';setTimeout(()=>document.getElementById('login-pass')?.focus(),50);}
+}
+async function doLogin(e){
+  e.preventDefault();
+  const err=document.getElementById('login-err');err.textContent='';
+  try{
+    const r=await fetch('/api/auth/login',{method:'POST',headers:{'Content-Type':'application/json'},credentials:'same-origin',body:JSON.stringify({password:document.getElementById('login-pass').value})});
+    if(!r.ok){const j=await r.json().catch(()=>({}));err.textContent=j.error||'Sign-in failed';return;}
+    location.reload();
+  }catch(_){err.textContent='Network error';}
+}
+async function logout(){
+  await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'});
+  location.reload();
+}
+async function isSignedIn(){
+  try{const r=await fetch('/api/auth/me',{credentials:'same-origin'});return r.ok;}catch(_){return false;}
+}
+
+/* ═══════════════════════════════════════════
+   MONEY
+═══════════════════════════════════════════ */
+function usd(n,dec=0){if(n===null||n===undefined||isNaN(n))return '—';const v=Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});return (n<0?'-$':'$')+v;}
+function usdShort(n){if(n===null||n===undefined)return '—';return Math.abs(n)>=1000?(n<0?'-':'')+'$'+(Math.abs(n)/1000).toFixed(1)+'k':usd(n);}
+function catLabel(c){const s=String(c||'OTHER').replace(/_/g,' ').toLowerCase();return s.charAt(0).toUpperCase()+s.slice(1);}
+let moneyData=null;
+
+async function loadMoney(){
+  try{
+    moneyData=await apiFetch('/api/money/summary');
+    document.getElementById('money-spinner').style.display='none';
+    document.getElementById('money-body').style.display='block';
+    renderMoney(moneyData);
+  }catch(e){
+    document.getElementById('money-spinner').innerHTML='<div class="err">⚠️ '+esc(e.message)+'<br><a href="/api/init" style="color:var(--accent2)">Init DB →</a></div>';
+  }
+}
+
+function renderMoney(d){
+  const hasBanks=d.accounts.length>0;
+  document.getElementById('m-cash').textContent=hasBanks?usdShort(d.cash):'—';
+  document.getElementById('m-cards').textContent=hasBanks?usdShort(d.cardsOwed):'—';
+  document.getElementById('m-loan').textContent=d.loanBalance!==null?usdShort(d.loanBalance):'—';
+  document.getElementById('m-net').textContent=hasBanks?usdShort(d.netWorth):'—';
+
+  // This week vs budget
+  const budget=d.weeklyBudget;
+  document.getElementById('m-week-lbl').textContent='from '+new Date(d.weekStart+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  document.getElementById('m-week-spent').textContent=usd(d.weekSpent)+' spent';
+  document.getElementById('m-week-budget').textContent=budget?'of '+usd(budget)+' budget':'Set a weekly budget in ⚙️';
+  const bar=document.getElementById('m-week-bar');
+  const pct=budget?Math.min(100,d.weekSpent/budget*100):0;
+  bar.style.width=pct+'%';
+  bar.className='pbar-fill'+(budget&&d.weekSpent>budget?' over':(pct>80?' near':''));
+
+  // Loan history (oldest → newest)
+  const lh=[...d.loanHistory].reverse().slice(-8);
+  if(lh.length){
+    renderHTMLChart('m-loan-chart',lh.map(l=>new Date(String(l.date).slice(0,10)+'T12:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'})),lh.map(l=>({val:l.balance,html:usdShort(l.balance)})),'var(--accent4)');
+  }else{
+    document.getElementById('m-loan-chart').innerHTML='<div class="txt-sm txt-muted" style="align-self:center;width:100%;text-align:center">Log the balance after each payment to see it fall.</div>';
+  }
+
+  // Categories this month
+  const cats=d.byCategory.filter(c=>c.total>0);
+  const maxC=Math.max(1,...cats.map(c=>c.total));
+  document.getElementById('m-cats').innerHTML=cats.length?cats.map(c=>
+    '<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>'+esc(catLabel(c.category))+'</span><span style="font-weight:600">'+usd(c.total)+'</span></div>'+
+    '<div class="pbar-bg"><div class="pbar-fill" style="width:'+(c.total/maxC*100)+'%;background:var(--accent2)"></div></div></div>').join('')
+    :'<div class="txt-sm txt-muted">No spending this month yet.</div>';
+
+  // Monthly totals
+  if(d.monthly.length){
+    renderHTMLChart('m-monthly-chart',d.monthly.map(m=>new Date(m.month+'-15T12:00:00').toLocaleDateString('en-US',{month:'short'})),d.monthly.map(m=>({val:Math.max(0,m.total),html:usdShort(m.total)})),'var(--accent3)');
+  }else{
+    document.getElementById('m-monthly-chart').innerHTML='<div class="txt-sm txt-muted" style="align-self:center;width:100%;text-align:center">Connect an account to see monthly spending.</div>';
+  }
+
+  // Accounts
+  const reauth=d.items.filter(i=>i.needs_reauth);
+  let acc=reauth.map(i=>'<div class="target-card" style="border-color:var(--accent3)">⚠️ '+esc(i.institution)+' needs you to sign in again. <a href="#" style="color:var(--accent2)" onclick="connectBank(\''+esc(i.item_id)+'\');return false">Reconnect</a></div>').join('');
+  acc+=d.accounts.length?d.accounts.map(a=>
+    '<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px"><span>'+esc(a.name)+(a.mask?' <span class="txt-muted">••'+esc(a.mask)+'</span>':'')+'</span><span style="font-weight:600">'+usd(a.current_balance)+'</span></div>').join('')
+    :'<div class="txt-sm txt-muted">No accounts connected yet.</div>';
+  const last=d.items.map(i=>i.last_synced).filter(Boolean).sort().pop();
+  if(last) acc+='<div class="txt-sm txt-muted" style="margin-top:8px">Last synced '+new Date(last).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</div>';
+  document.getElementById('m-accounts').innerHTML=acc;
+
+  // Recent transactions
+  document.getElementById('m-recent').innerHTML=d.recent.length?d.recent.map(t=>
+    '<div style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px">'+
+    '<div style="min-width:0"><div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(t.name||'')+(t.pending?' <span class="txt-muted">(pending)</span>':'')+'</div>'+
+    '<div class="txt-muted" style="font-size:10px">'+esc(String(t.date).slice(0,10))+' · '+esc(catLabel(t.category))+'</div></div>'+
+    '<div style="font-weight:600;white-space:nowrap;color:'+(t.amount<0?'var(--success)':'var(--text)')+'">'+(t.amount<0?'+':'')+usd(Math.abs(t.amount),2)+'</div></div>').join('')
+    :'<div class="txt-sm txt-muted">Transactions appear here after the first sync.</div>';
+}
+
+function loadPlaidScript(){
+  return new Promise((resolve,reject)=>{
+    if(window.Plaid) return resolve();
+    const s=document.createElement('script');
+    s.src='https://cdn.plaid.com/link/v2/stable/link-initialize.js';
+    s.onload=resolve;s.onerror=()=>reject(new Error('Could not load Plaid'));
+    document.head.appendChild(s);
+  });
+}
+
+async function connectBank(itemId){
+  try{
+    await loadPlaidScript();
+    const {link_token}=await apiFetch('/api/plaid/link-token','POST',itemId?{item_id:itemId}:{});
+    const handler=window.Plaid.create({
+      token:link_token,
+      onSuccess:async(public_token,metadata)=>{
+        if(itemId){toast('Reconnected');await syncBanks();return;}
+        toast('Connected — importing transactions…',3000);
+        try{await apiFetch('/api/plaid/exchange','POST',{public_token,institution:metadata?.institution?.name||'Bank'});}
+        catch(e){toast('⚠️ '+e.message,3500);}
+        loadMoney();
+      },
+      onExit:(err)=>{if(err) toast('⚠️ '+(err.display_message||err.error_message||'Plaid closed'),3500);}
+    });
+    handler.open();
+  }catch(e){toast('⚠️ '+e.message,3500);}
+}
+
+async function syncBanks(){
+  toast('Syncing…');
+  try{
+    const r=await apiFetch('/api/plaid/sync','POST',{});
+    const errs=(r.results||[]).filter(x=>x.error);
+    toast(errs.length?'⚠️ '+errs.map(x=>x.institution+': '+x.error).join(', '):'Synced',3000);
+  }catch(e){toast('⚠️ '+e.message,3500);}
+  loadMoney();
+}
+
+async function saveLoan(){
+  const v=parseFloat(document.getElementById('m-loan-inp').value);
+  if(!(v>=0)){toast('Enter the balance in USD');return;}
+  try{await apiFetch('/api/money/loan','POST',{date:fmtDate(new Date()),balance_usd:v});toast('Loan balance saved');document.getElementById('m-loan-inp').value='';loadMoney();}
+  catch(e){toast('⚠️ '+e.message,3500);}
+}
+
+/* ═══════════════════════════════════════════
+   WEEKLY CHECK-IN + SCREEN TIME
+═══════════════════════════════════════════ */
+function mondayOf(d){const x=new Date(d);const dow=(x.getDay()+6)%7;x.setDate(x.getDate()-dow);return fmtDate(x);}
+
+async function loadReview(){
+  try{
+    const r=await apiFetch('/api/review/latest');
+    if(r&&r.content){
+      document.getElementById('home-review').textContent=r.content;
+      document.getElementById('home-review-date').textContent='Written '+new Date(r.created_at).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric'});
+    }
+    const st=await apiFetch('/api/screentime');
+    const wk=mondayOf(new Date());
+    const cur=st.find(s=>String(s.week_start).slice(0,10)===wk);
+    if(cur) document.getElementById('st-inp').value=(cur.avg_minutes/60).toFixed(1);
+  }catch(_){}
+}
+
+async function generateReview(){
+  const btn=document.getElementById('review-btn');
+  btn.disabled=true;btn.textContent='Writing…';
+  try{
+    const r=await apiFetch('/api/review/generate','POST',{});
+    document.getElementById('home-review').textContent=r.content;
+    document.getElementById('home-review-date').textContent='Written just now';
+  }catch(e){toast('⚠️ '+e.message,4000);}
+  btn.disabled=false;btn.textContent='Generate';
+}
+
+async function saveScreenTime(){
+  const h=parseFloat(document.getElementById('st-inp').value);
+  if(!(h>=0&&h<=24)){toast('Enter hours per day, 0–24');return;}
+  try{await apiFetch('/api/screentime','POST',{week_start:mondayOf(new Date()),avg_minutes:Math.round(h*60)});toast('Screen time saved');}
+  catch(e){toast('⚠️ '+e.message,3500);}
+}
+
+/* ═══════════════════════════════════════════
+   SERVER SETTINGS (used by the check-in and cron jobs)
+═══════════════════════════════════════════ */
+let serverSettings={};
+async function loadServerSettings(){
+  try{
+    serverSettings=await apiFetch('/api/settings');
+    if(Array.isArray(serverSettings.footballDays)){appSettings.footballDays=serverSettings.footballDays;localStorage.setItem('trackr_settings',JSON.stringify(appSettings));}
+  }catch(_){}
+}
+function renderFootballChips(){
+  const sel=new Set(appSettings.footballDays||['TUE','THU','SUN']);
+  document.getElementById('set-football-days').innerHTML=DAYS.map(d=>'<div class="chip'+(sel.has(d)?' on':'')+'" data-day="'+d+'" onclick="this.classList.toggle(\'on\')">'+d.charAt(0)+d.slice(1).toLowerCase()+'</div>').join('');
+}
+async function saveServerSettings(){
+  const days=[...document.querySelectorAll('#set-football-days .chip.on')].map(c=>c.dataset.day);
+  appSettings.footballDays=days;
+  const body={
+    footballDays:days,
+    weeklyBudget:parseFloat(document.getElementById('set-weekly-budget').value)||null,
+    gymDaysTarget:parseInt(document.getElementById('set-gym-target').value)||null,
+    focus:document.getElementById('set-focus').value.trim()||null,
+  };
+  try{await apiFetch('/api/settings','POST',body);}catch(e){toast('⚠️ '+e.message,3500);}
 }
 
 /* ── Workout Editor ── */
@@ -2056,8 +2366,25 @@ function removeEx(idx) {
         <label style="display:block;font-size:12px;margin-bottom:4px">Sleep Target (hrs)</label>
         <input type="number" class="inp" id="set-sleep-target" step="0.5">
       </div>
+      <div style="margin-bottom:12px">
+        <label style="display:block;font-size:12px;margin-bottom:4px">Football days</label>
+        <div class="chips" id="set-football-days"></div>
+      </div>
+      <div style="margin-bottom:12px">
+        <label style="display:block;font-size:12px;margin-bottom:4px">Gym sessions per week (target)</label>
+        <input type="number" class="inp" id="set-gym-target" min="0" max="7">
+      </div>
+      <div style="margin-bottom:12px">
+        <label style="display:block;font-size:12px;margin-bottom:4px">Weekly spending budget (USD, excluding rent)</label>
+        <input type="number" class="inp" id="set-weekly-budget" min="0" step="10">
+      </div>
+      <div style="margin-bottom:12px">
+        <label style="display:block;font-size:12px;margin-bottom:4px">This quarter's focus (used by the weekly check-in)</label>
+        <textarea class="inp" id="set-focus" rows="3" placeholder="e.g. Pay off the loan by May; ramp up at work; a plan every weekend"></textarea>
+      </div>
       <button class="btn" style="width:100%;margin-top:10px;background:var(--surface)" onclick="openWorkoutEditor()">Edit Workout Plan</button>
       <button class="btn btn-primary" style="width:100%;margin-top:10px" onclick="saveSettings()">Save Settings</button>
+      <button class="btn btn-ghost" style="width:100%;margin-top:10px" onclick="logout()">Sign out</button>
     </div>
   </div>
 </div>

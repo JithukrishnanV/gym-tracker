@@ -112,9 +112,92 @@ module.exports = async (req, res) => {
 
     await sql`CREATE INDEX IF NOT EXISTS idx_routine_date ON routine_logs(date DESC)`;
 
+    // ── Life tracker additions ──
+    await sql`
+      CREATE TABLE IF NOT EXISTS app_settings (
+        key        VARCHAR(50) PRIMARY KEY,
+        value      JSONB,
+        updated_at TIMESTAMPTZ DEFAULT NOW()
+      )`;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS plaid_items (
+        item_id          VARCHAR(100) PRIMARY KEY,
+        institution      VARCHAR(100),
+        access_token_enc TEXT NOT NULL,
+        cursor           TEXT,
+        last_synced      TIMESTAMPTZ,
+        needs_reauth     BOOLEAN NOT NULL DEFAULT false,
+        created_at       TIMESTAMPTZ DEFAULT NOW()
+      )`;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS accounts (
+        account_id        VARCHAR(100) PRIMARY KEY,
+        item_id           VARCHAR(100) NOT NULL,
+        name              VARCHAR(200),
+        mask              VARCHAR(10),
+        type              VARCHAR(30),
+        subtype           VARCHAR(50),
+        current_balance   NUMERIC(12,2),
+        available_balance NUMERIC(12,2),
+        updated_at        TIMESTAMPTZ DEFAULT NOW()
+      )`;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS transactions (
+        transaction_id    VARCHAR(100) PRIMARY KEY,
+        item_id           VARCHAR(100) NOT NULL,
+        account_id        VARCHAR(100),
+        date              DATE NOT NULL,
+        name              VARCHAR(300),
+        merchant          VARCHAR(200),
+        amount            NUMERIC(12,2) NOT NULL,
+        category          VARCHAR(60),
+        category_detailed VARCHAR(100),
+        pending           BOOLEAN NOT NULL DEFAULT false,
+        removed           BOOLEAN NOT NULL DEFAULT false,
+        created_at        TIMESTAMPTZ DEFAULT NOW()
+      )`;
+    await sql`CREATE INDEX IF NOT EXISTS idx_tx_date ON transactions(date DESC)`;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS loan_logs (
+        date        DATE PRIMARY KEY,
+        balance_usd NUMERIC(12,2) NOT NULL,
+        created_at  TIMESTAMPTZ DEFAULT NOW()
+      )`;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS health_daily (
+        date        DATE PRIMARY KEY,
+        steps       INTEGER,
+        sleep_hours NUMERIC(4,1),
+        resting_hr  NUMERIC(5,1),
+        hrv_ms      NUMERIC(6,1),
+        active_kcal INTEGER,
+        weight_lb   NUMERIC(5,1),
+        updated_at  TIMESTAMPTZ DEFAULT NOW()
+      )`;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS screen_time_weekly (
+        week_start  DATE PRIMARY KEY,
+        avg_minutes INTEGER NOT NULL
+      )`;
+
+    await sql`
+      CREATE TABLE IF NOT EXISTS ai_reviews (
+        id         SERIAL PRIMARY KEY,
+        week_start DATE,
+        summary    JSONB,
+        content    TEXT,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      )`;
+
     return res.json({
       success: true,
-      message: '✅ Database initialised! All 8 tables + indexes created. You can now use the app.'
+      message: '✅ Database initialised! All tables + indexes created. You can now use the app.'
     });
   } catch (err) {
     console.error(err);

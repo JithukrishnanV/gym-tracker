@@ -5,7 +5,7 @@ module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   if (req.method !== 'GET') return res.status(405).end();
   const sql = neon(process.env.DATABASE_URL);
-  const type = new URL(req.url, 'http://localhost').searchParams.get('type');
+  const type = (req.query && req.query.type) || new URL(req.url, 'http://localhost').searchParams.get('type');
 
   try {
     if (type === 'workout') {

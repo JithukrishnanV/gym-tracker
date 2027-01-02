@@ -132,7 +132,7 @@ label.f{display:block;font-size:12px;color:var(--muted);margin:12px 0 6px}
 
 /* nav */
 nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(14,16,20,.94);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr)}
 nav button{background:none;border:none;color:var(--faint);padding:10px 0 12px;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;font-weight:500;cursor:pointer}
 nav button svg{width:22px;height:22px}
 nav button.on{color:var(--text)}
@@ -152,6 +152,35 @@ nav button.on{color:var(--text)}
 #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-size:13px;z-index:200;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.on{opacity:1}
 .empty{color:var(--faint);font-size:13px;padding:6px 0}
+/* charts */
+.chart{margin-top:10px;touch-action:pan-y}
+.chart svg{display:block;overflow:visible}
+.ax{fill:var(--faint);font-size:10px;font-variant-numeric:tabular-nums}
+#tip{position:fixed;z-index:300;display:none;pointer-events:none;background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:12px;line-height:1.4;color:var(--muted);box-shadow:0 6px 20px rgba(0,0,0,.35)}
+#tip b{color:var(--text);font-weight:600}
+.seg{display:inline-flex;background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:2px}
+.seg button{border:none;background:none;color:var(--muted);padding:5px 12px;border-radius:7px;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--line);color:var(--text)}
+.donutwrap{display:flex;align-items:center;gap:12px;margin-top:12px}
+.donutwrap>div:first-child{flex:none}
+.legend{flex:1;min-width:0}
+.lg{display:grid;grid-template-columns:10px 1fr auto 30px;gap:7px;align-items:center;font-size:13px;padding:4px 0}
+.lg .ln{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg .lp{color:var(--faint);text-align:right;font-size:12px}
+.sw{width:10px;height:10px;border-radius:3px;display:inline-block}
+@media (max-width:380px){.donutwrap{flex-direction:column;align-items:stretch}.donutwrap>div:first-child{align-self:center}}
+.ins{display:flex;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:8px}
+.ins .bullet{width:8px;height:8px;border-radius:50%;margin-top:6px;flex:none}
+.ins .ia{font-size:11px;color:var(--faint);text-transform:uppercase;letter-spacing:.06em}
+.ins .it{font-weight:600;margin:1px 0 2px}
+.wgrid{margin-top:10px}
+.wrow{display:grid;grid-template-columns:46px repeat(7,1fr);gap:5px;margin-bottom:5px;align-items:center}
+.wl{font-size:10px;color:var(--faint)}
+.wh{font-size:10px;color:var(--faint);text-align:center}
+.wc{aspect-ratio:1;border-radius:5px;background:var(--surface2);border:1px solid var(--line)}
+.wc.on{background:var(--good);border-color:var(--good)}
+.wc.fut{opacity:.35}
+.wc.now{outline:1px solid var(--muted);outline-offset:1px}
 .loading{color:var(--faint);text-align:center;padding:40px 0;font-size:13px}
 </style>
 </head>
@@ -207,6 +236,13 @@ nav button.on{color:var(--text)}
       </div>
 
       <div class="card">
+        <h3>Weight <span class="sub">last 60 days</span></h3>
+        <div class="chart" id="c-weight"></div>
+        <h3 style="margin-top:18px">Workout days <span class="sub">per week</span></h3>
+        <div class="chart" id="c-workweeks"></div>
+      </div>
+
+      <div class="card">
         <h3>This week</h3>
         <label class="f">Saturday's plan <span class="faint">· decide by Thursday</span></label>
         <input class="inp" id="sat-plan" maxlength="300" placeholder="A hike, a new neighbourhood, a day trip…" onchange="saveWeek('saturday_plan', this.value)">
@@ -221,7 +257,7 @@ nav button.on{color:var(--text)}
 
       <div class="card">
         <h3>Weekly check-in <button class="btn sm" id="review-btn" onclick="generateReview()">Generate</button></h3>
-        <div class="review" id="review">No check-in yet. One is written every Thursday evening, or tap Generate.</div>
+        <div class="review" id="review">No check-in yet. Tap Generate to write one. It uses the Anthropic API, which is billed per use; the Insights tab is free.</div>
         <div class="sub" style="margin-top:6px" id="review-date"></div>
         <label class="f" style="margin-top:16px">Screen time this week (daily average, hours)</label>
         <div class="row">
@@ -238,6 +274,7 @@ nav button.on{color:var(--text)}
       <div class="sub">Tap a box to check it off.</div>
       <button class="btn sm" onclick="openListSheet()">＋ New list</button>
     </div>
+    <div class="card"><h3>Checked off <span class="sub">per week</span></h3><div class="chart" id="c-done"></div></div>
     <div id="lists"><div class="loading">Loading…</div></div>
     <div class="section-title">Best moments</div>
     <div class="card" id="moments"><div class="empty">Your weekly best moments collect here.</div></div>
@@ -261,6 +298,17 @@ nav button.on{color:var(--text)}
       </div>
 
       <div class="card">
+        <h3>Where it went
+          <span class="seg" id="donut-seg"><button data-r="week" onclick="setDonutRange('week')">Week</button><button data-r="month" class="on" onclick="setDonutRange('month')">Month</button></span></h3>
+        <div class="donutwrap"><div id="c-donut"></div><div class="legend" id="c-donut-legend"></div></div>
+      </div>
+
+      <div class="card">
+        <h3>Spending so far <span class="sub">this month</span></h3>
+        <div class="chart" id="c-pace"></div>
+      </div>
+
+      <div class="card">
         <h3>Education loan <span class="pill" id="m-loan-pct"></span></h3>
         <div style="margin:12px 0 4px"><span class="num" style="font-size:30px;font-weight:650;letter-spacing:-.02em" id="m-loan-left">—</span> <span class="sub">left</span></div>
         <div class="sub num" id="m-loan-sub"></div>
@@ -278,11 +326,6 @@ nav button.on{color:var(--text)}
         <div class="row between" style="margin:12px 0 8px"><span class="num" id="m-ef">—</span><span class="sub num" id="m-ef-goal"></span></div>
         <div class="bar" id="m-ef-bar"><i style="width:0"></i></div>
         <div class="sub faint" style="margin-top:8px;font-size:12px">Uses the cash in your connected bank accounts. The plan starts filling it after the loan is paid.</div>
-      </div>
-
-      <div class="card">
-        <h3>This month by category</h3>
-        <div id="m-cats" style="margin-top:10px"></div>
       </div>
 
       <div class="card">
@@ -315,6 +358,7 @@ nav button.on{color:var(--text)}
       <div class="tile"><div class="big num" id="f-kcal">0</div><div class="lbl" id="f-kcal-l">Calories</div><div class="bar" style="margin-top:10px" id="f-kcal-bar"><i style="width:0"></i></div></div>
       <div class="tile"><div class="big num" id="f-prot">0</div><div class="lbl" id="f-prot-l">Protein (g)</div><div class="bar good" style="margin-top:10px" id="f-prot-bar"><i style="width:0"></i></div></div>
     </div>
+    <div class="card"><h3>Calories <span class="sub">last 14 days</span></h3><div class="chart" id="c-kcal"></div></div>
     <div class="card">
       <h3>Add food</h3>
       <div class="chips" id="meal-chips" style="margin-top:12px"></div>
@@ -328,6 +372,19 @@ nav button.on{color:var(--text)}
     </div>
     <div class="card" id="food-log"><div class="empty">Nothing logged yet.</div></div>
   </section>
+  <!-- ═════════ INSIGHTS ═════════ -->
+  <section class="view" id="v-insights">
+    <div id="insights-loading" class="loading">Loading…</div>
+    <div id="insights" style="display:none">
+      <div id="ins-list"></div>
+      <div class="section-title">Trends</div>
+      <div class="card"><h3>Weight</h3><div class="chart" id="ci-weight"></div><div class="sub faint" style="font-size:12px;margin-top:6px" id="ci-weight-note"></div></div>
+      <div class="card"><h3>Workout days <span class="sub">last 8 weeks</span></h3><div id="ci-grid"></div></div>
+      <div class="card"><h3>This month vs last</h3><div id="ci-months" style="margin-top:10px"></div></div>
+      <div class="card"><h3>Loan left <span class="sub">in rupees</span></h3><div class="chart" id="ci-loan"></div></div>
+      <div class="sub faint" style="font-size:12px;text-align:center;margin:8px 0 4px">Insights are worked out from your own logs. No AI, no cost.</div>
+    </div>
+  </section>
 </main>
 
 <nav><div class="in">
@@ -335,6 +392,7 @@ nav button.on{color:var(--text)}
   <button data-v="lists" onclick="go('lists')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>Lists</button>
   <button data-v="money" onclick="go('money')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/><path d="M2.5 10h19M7 15h3"/></svg>Money</button>
   <button data-v="food" onclick="go('food')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v6a2 2 0 0 1-2 2M7 3v6"/><path d="M17 21V3c-2 1-3 3.5-3 7s1 4 3 4"/></svg>Food</button>
+  <button data-v="insights" onclick="go('insights')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 20h18"/><path d="M6 16v-4M11 16V8M16 16v-6M21 16V5"/></svg>Insights</button>
 </div></nav>
 
 <!-- settings sheet -->
@@ -383,6 +441,7 @@ nav button.on{color:var(--text)}
 </div>
 
 <div id="toast"></div>
+<div id="tip"></div>
 
 <script>
 /* ───────── helpers ───────── */
@@ -397,13 +456,15 @@ function usd(n,dec=0){if(n===null||n===undefined||isNaN(n))return '—';return (
 function usdShort(n){if(n===null||n===undefined||isNaN(n))return '—';return Math.abs(n)>=1000?(n<0?'-':'')+'$'+(Math.abs(n)/1000).toFixed(1)+'k':usd(n);}
 function inr(n){if(n===null||n===undefined||isNaN(n))return '—';return '₹'+Math.round(n).toLocaleString('en-IN');}
 function inrShort(n){if(n===null||n===undefined||isNaN(n))return '—';if(n>=1e7)return '₹'+(n/1e7).toFixed(2)+'Cr';if(n>=1e5)return '₹'+(n/1e5).toFixed(1)+'L';if(n>=1e3)return '₹'+(n/1e3).toFixed(0)+'k';return inr(n);}
-function catLabel(c){const s=String(c||'OTHER').replace(/_/g,' ').toLowerCase();return s.charAt(0).toUpperCase()+s.slice(1);}
+const CAT_NAMES={FOOD_AND_DRINK:'Food & drink',TRANSPORTATION:'Transport',GENERAL_MERCHANDISE:'Shopping',ENTERTAINMENT:'Fun',RENT_AND_UTILITIES:'Bills',PERSONAL_CARE:'Personal care',GENERAL_SERVICES:'Services',TRAVEL:'Travel',MEDICAL:'Health',HOME_IMPROVEMENT:'Home',GOVERNMENT_AND_NON_PROFIT:'Gov & charity',BANK_FEES:'Bank fees',LOAN_PAYMENTS:'Loan & card payments',TRANSFER_IN:'Money in',TRANSFER_OUT:'Transfers',INCOME:'Income',OTHER:'Other'};
+function catLabel(c){if(CAT_NAMES[c])return CAT_NAMES[c];const s=String(c||'OTHER').replace(/_/g,' ').toLowerCase();return s.charAt(0).toUpperCase()+s.slice(1);}
 function setBar(id,pct){const el=$(id).querySelector('i');el.style.width=Math.max(0,Math.min(100,pct||0))+'%';}
 function inDaysText(n){return n===0?'today':n===1?'tomorrow':n<0?Math.abs(n)+' days ago':'in '+n+' days';}
 function toast(msg,ms=2200){const t=$('toast');t.textContent=msg;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),ms);}
 const CHECK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5 9-10"/></svg>';
 
 async function api(path,method='GET',body){
+  if(method!=='GET'&&typeof invalidateInsights==='function')invalidateInsights();
   const opts={method,headers:{'Content-Type':'application/json','X-Trackr':'1'},credentials:'same-origin'};
   if(body) opts.body=JSON.stringify(body);
   const res=await fetch(path,opts);
@@ -425,7 +486,7 @@ async function doLogin(e){
 async function logout(){await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'});location.reload();}
 
 /* ───────── navigation ───────── */
-const loaders={today:loadToday,lists:loadLists,money:loadMoney,food:loadFood};
+const loaders={today:loadToday,lists:loadLists,money:loadMoney,food:loadFood,insights:loadInsights};
 function go(v){
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));
@@ -442,7 +503,7 @@ async function loadToday(){
   try{
     home=await api('/api/home?date='+fmtDate(new Date()));
     $('today-loading').style.display='none';$('today').style.display='block';
-    renderToday();
+    renderToday();renderTodayCharts();
   }catch(e){$('today-loading').innerHTML=esc(e.message)+'<br><a href="/api/init" style="color:var(--accent)">Set up the database →</a>';}
 }
 
@@ -528,7 +589,7 @@ async function generateReview(){
 let lists=[];
 async function loadLists(){
   try{
-    lists=await api('/api/lists');renderLists();
+    lists=await api('/api/lists');renderLists();renderListsChart();
     const wk=await api('/api/week?week_start='+mondayOf(new Date()));
     $('moments').innerHTML=wk.moments.length?wk.moments.map(m=>'<div class="tx"><div class="n" style="white-space:normal">'+esc(m.best_moment)+'</div><div class="m" style="white-space:nowrap">'+niceDate(m.week_start)+'</div></div>').join(''):'<div class="empty">Your weekly best moments collect here.</div>';
   }catch(e){$('lists').innerHTML='<div class="loading">'+esc(e.message)+'</div>';}
@@ -575,7 +636,7 @@ let money=null;
 async function loadMoney(){
   try{
     const [m]=await Promise.all([api('/api/money/summary'),home?null:loadToday()]);
-    money=m;$('money-loading').style.display='none';$('money').style.display='block';renderMoney();
+    money=m;$('money-loading').style.display='none';$('money').style.display='block';renderMoney();renderMoneyCharts();
   }catch(e){$('money-loading').innerHTML=esc(e.message);}
 }
 function renderMoney(){
@@ -607,8 +668,6 @@ function renderMoney(){
   setBar('m-ef-bar',has?d.cash/d.emergencyGoalUsd*100:0);
 
   // categories
-  const cats=d.byCategory.filter(c=>c.total>0),maxC=Math.max(1,...cats.map(c=>c.total));
-  $('m-cats').innerHTML=cats.length?cats.map(c=>'<div style="margin-bottom:12px"><div class="row between" style="font-size:13px;margin-bottom:6px"><span>'+esc(catLabel(c.category))+'</span><span class="num">'+usd(c.total)+'</span></div><div class="bar"><i style="width:'+(c.total/maxC*100)+'%"></i></div></div>').join(''):'<div class="empty">No spending this month yet.</div>';
 
   // months
   const mm=d.monthly,maxM=Math.max(1,...mm.map(m=>m.total));
@@ -676,6 +735,7 @@ async function loadFood(){
   $('f-prot-l').textContent='Protein g'+(settings.proteinTarget?' of '+settings.proteinTarget:'');
   setBar('f-kcal-bar',settings.calorieTarget?kcal/settings.calorieTarget*100:0);setBar('f-prot-bar',settings.proteinTarget?prot/settings.proteinTarget*100:0);
   $('food-totals').textContent=foodRows.length+' item'+(foodRows.length===1?'':'s');
+  renderFoodChart();
   const known=new Set(MEALS.map(m=>m[0]));
   const groups=MEALS.map(([k,l])=>[l,foodRows.filter(r=>r.meal_timing===k)]);
   const other=foodRows.filter(r=>!known.has(r.meal_timing));if(other.length)groups.push(['Other',other]);
@@ -716,6 +776,210 @@ async function saveSettings(){
     loanOriginalInr:n('s-loan'),usdInrRate:n('s-rate'),taxDeadline:$('s-tax').value||null,focus:$('s-focus').value.trim()||null};
   try{settings=await api('/api/settings','POST',body);settings._loaded=true;toast('Settings saved');closeSheets();home=null;const v=location.hash.slice(1)||'today';loaders[v]?loaders[v]():loadToday();}
   catch(e){toast(e.message);}
+}
+
+/* ───────── charts (hand-rolled SVG, no library) ───────── */
+const CAT_COLORS=['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#9887ef']; // validated on the dark surface
+const OTHER_COLOR='#5d6472';
+const CAT_ORDER=['FOOD_AND_DRINK','TRANSPORTATION','GENERAL_MERCHANDISE','ENTERTAINMENT','RENT_AND_UTILITIES','PERSONAL_CARE','GENERAL_SERVICES','TRAVEL','MEDICAL','HOME_IMPROVEMENT','GOVERNMENT_AND_NON_PROFIT','BANK_FEES','OTHER'];
+function catColor(c,shown){const i=shown.indexOf(c);return i>=0&&i<CAT_COLORS.length?CAT_COLORS[i]:OTHER_COLOR;}
+const SVGNS='http://www.w3.org/2000/svg';
+function tipShow(e,html){const t=$('tip');t.innerHTML=html;t.style.display='block';const r=t.getBoundingClientRect();let x=e.clientX+12,y=e.clientY-r.height-12;if(x+r.width>innerWidth-8)x=e.clientX-r.width-12;if(y<8)y=e.clientY+16;t.style.left=x+'px';t.style.top=y+'px';}
+function tipHide(){$('tip').style.display='none';}
+document.addEventListener('scroll',tipHide,{passive:true});
+function niceMax(v){if(v<=0)return 1;const p=Math.pow(10,Math.floor(Math.log10(v)));const n=v/p;return (n<=1?1:n<=2?2:n<=2.5?2.5:n<=5?5:10)*p;}
+function emptyChart(el,msg){el.innerHTML='<div class="empty" style="padding:22px 0;text-align:center">'+esc(msg)+'</div>';}
+
+// Line chart: pts=[{x:'YYYY-MM-DD',y}], opts {target, targetLabel, fmt, color, height, extend:[{x,y}], yPad}
+function lineChart(el,pts,o={}){
+  if(!pts.length){emptyChart(el,o.empty||'No data yet');return;}
+  const W=Math.max(260,el.clientWidth),H=o.height||150,L=36,R=10,T=12,B=22;
+  const all=[...pts,...(o.extend||[])];
+  const xs=all.map(p=>parseD(p.x).getTime()),x0=Math.min(...xs),x1=Math.max(...xs,x0+864e5);
+  let ys=all.map(p=>p.y);if(o.target!=null)ys.push(o.target);
+  let y0=Math.min(...ys),y1=Math.max(...ys);const pad=o.yPad??Math.max((y1-y0)*0.15,1);y0-=pad;y1+=pad;
+  if(o.zero){y0=0;y1=niceMax(y1);}
+  const X=t=>L+(t-x0)/(x1-x0)*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
+  const fmt=o.fmt||(v=>Math.round(v));
+  let g='';
+  for(let i=0;i<=2;i++){const v=y0+(y1-y0)*i/2;g+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" class="ax">'+esc(fmt(v))+'</text>';}
+  const xl=[x0,(x0+x1)/2,x1].map((t,i)=>'<text x="'+X(t)+'" y="'+(H-6)+'" text-anchor="'+(i===0?'start':i===2?'end':'middle')+'" class="ax">'+new Date(t).toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</text>').join('');
+  let tl='';
+  if(o.target!=null){tl='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(o.target)+'" y2="'+Y(o.target)+'" stroke="var(--muted)" stroke-dasharray="4 4"/><text x="'+(W-R)+'" y="'+(Y(o.target)-5)+'" text-anchor="end" class="ax">'+esc(o.targetLabel||'target')+'</text>';}
+  const path=pts.map((p,i)=>(i?'L':'M')+X(parseD(p.x).getTime()).toFixed(1)+' '+Y(p.y).toFixed(1)).join(' ');
+  let ext='';
+  if(o.extend&&o.extend.length){const e=[pts.at(-1),...o.extend];ext='<path d="'+e.map((p,i)=>(i?'L':'M')+X(parseD(p.x).getTime()).toFixed(1)+' '+Y(p.y).toFixed(1)).join(' ')+'" fill="none" stroke="'+(o.color||'var(--accent)')+'" stroke-width="2" stroke-dasharray="3 5" opacity=".7"/>';}
+  const last=pts.at(-1),lx=X(parseD(last.x).getTime()),ly=Y(last.y);
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" role="img" aria-label="'+esc(o.label||'chart')+'">'+g+tl+xl+
+    '<path d="'+path+'" fill="none" stroke="'+(o.color||'var(--accent)')+'" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>'+ext+
+    '<circle cx="'+lx+'" cy="'+ly+'" r="4" fill="'+(o.color||'var(--accent)')+'" stroke="var(--surface)" stroke-width="2"/>'+
+    '<line class="xh" x1="0" x2="0" y1="'+T+'" y2="'+(H-B)+'" stroke="var(--faint)" style="display:none"/><circle class="xd" r="4" fill="var(--text)" style="display:none"/>'+
+    '<rect x="'+L+'" y="0" width="'+(W-L-R)+'" height="'+H+'" fill="transparent" class="hit"/></svg>';
+  const svg=el.querySelector('svg'),hit=svg.querySelector('.hit'),xh=svg.querySelector('.xh'),xd=svg.querySelector('.xd');
+  const move=e=>{const r=svg.getBoundingClientRect(),mx=(e.clientX-r.left)*W/r.width;let best=pts[0],bd=1e9;for(const p of pts){const d=Math.abs(X(parseD(p.x).getTime())-mx);if(d<bd){bd=d;best=p;}}
+    const px=X(parseD(best.x).getTime()),py=Y(best.y);xh.setAttribute('x1',px);xh.setAttribute('x2',px);xh.style.display='';xd.setAttribute('cx',px);xd.setAttribute('cy',py);xd.style.display='';
+    tipShow(e,'<b>'+esc((o.tipFmt||fmt)(best.y))+'</b><br><span>'+niceDate(best.x,{weekday:'short',month:'short',day:'numeric'})+'</span>');};
+  hit.addEventListener('pointermove',move);hit.addEventListener('pointerdown',move);
+  hit.addEventListener('pointerleave',()=>{xh.style.display='none';xd.style.display='none';tipHide();});
+}
+
+// Bar chart: bars=[{label, value, tip, muted}], opts {target, targetLabel, fmt, color, height, showLast}
+function barChart(el,bars,o={}){
+  if(!bars.length||bars.every(b=>!b.value)&&o.target==null){emptyChart(el,o.empty||'No data yet');return;}
+  const W=Math.max(260,el.clientWidth),H=o.height||140,L=o.noAxis?4:32,R=6,T=14,B=20;
+  const max=niceMax(Math.max(...bars.map(b=>b.value||0),o.target||0));
+  const Y=v=>T+(1-v/max)*(H-T-B),bw=(W-L-R)/bars.length,gap=Math.min(6,bw*0.3);
+  const fmt=o.fmt||(v=>Math.round(v));
+  let s='';
+  if(!o.noAxis)for(const v of [0,max/2,max])s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--line)"/><text x="'+(L-6)+'" y="'+(Y(v)+4)+'" text-anchor="end" class="ax">'+esc(fmt(v))+'</text>';
+  bars.forEach((b,i)=>{
+    const x=L+i*bw+gap/2,w=bw-gap,h=Math.max(0,Y(0)-Y(b.value||0)),y=Y(b.value||0),r=Math.min(4,w/2,h);
+    const c=b.muted?'var(--line)':(b.color||o.color||'var(--accent)');
+    if(h>0)s+='<path d="M'+x+' '+Y(0)+'V'+(y+r)+'Q'+x+' '+y+' '+(x+r)+' '+y+'H'+(x+w-r)+'Q'+(x+w)+' '+y+' '+(x+w)+' '+(y+r)+'V'+Y(0)+'Z" fill="'+c+'"/>';
+    if(bars.length<=14||i%2===bars.length%2)s+='<text x="'+(x+w/2)+'" y="'+(H-5)+'" text-anchor="middle" class="ax">'+esc(b.label)+'</text>';
+    s+='<rect x="'+(L+i*bw)+'" y="'+T+'" width="'+bw+'" height="'+(H-T-B)+'" fill="transparent" data-i="'+i+'" class="hit"/>';
+  });
+  if(o.target!=null)s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(o.target)+'" y2="'+Y(o.target)+'" stroke="var(--muted)" stroke-dasharray="4 4"/><text x="'+(W-R)+'" y="'+(Y(o.target)-5)+'" text-anchor="end" class="ax">'+esc(o.targetLabel||'target')+'</text>';
+  if(o.showLast){const b=bars.at(-1),x=L+(bars.length-1)*bw+bw/2;if(b.value)s+='<text x="'+x+'" y="'+(Y(b.value)-5)+'" text-anchor="middle" class="ax" style="fill:var(--text)">'+esc(fmt(b.value))+'</text>';}
+  el.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" width="100%" height="'+H+'" role="img" aria-label="'+esc(o.label||'chart')+'">'+s+'</svg>';
+  el.querySelectorAll('.hit').forEach(r=>{const b=bars[+r.dataset.i];const f=e=>tipShow(e,b.tip||('<b>'+esc(fmt(b.value||0))+'</b><br>'+esc(b.label)));r.addEventListener('pointermove',f);r.addEventListener('pointerdown',f);r.addEventListener('pointerleave',tipHide);});
+}
+
+// Donut: slices=[{key,label,value,color}], total shown in the middle, legend beside it
+function donut(el,legendEl,slices,o={}){
+  const total=slices.reduce((s,x)=>s+x.value,0);
+  if(!total){emptyChart(el,o.empty||'No spending yet');legendEl.innerHTML='';return;}
+  const S=128,c=S/2,r=54,w=17;let a=-Math.PI/2,s='';
+  const arc=(a0,a1)=>{const p=(ang,rad)=>[c+rad*Math.cos(ang),c+rad*Math.sin(ang)];const big=a1-a0>Math.PI?1:0;const [x0,y0]=p(a0,r),[x1,y1]=p(a1,r),[x2,y2]=p(a1,r-w),[x3,y3]=p(a0,r-w);
+    return 'M'+x0+' '+y0+'A'+r+' '+r+' 0 '+big+' 1 '+x1+' '+y1+'L'+x2+' '+y2+'A'+(r-w)+' '+(r-w)+' 0 '+big+' 0 '+x3+' '+y3+'Z';};
+  slices.forEach((x,i)=>{const frac=x.value/total;const a1=a+frac*2*Math.PI-(slices.length>1?0.012:0);
+    s+=slices.length===1?'<circle cx="'+c+'" cy="'+c+'" r="'+(r-w/2)+'" fill="none" stroke="'+x.color+'" stroke-width="'+w+'" data-i="'+i+'" class="sl"/>':'<path d="'+arc(a,Math.max(a+0.001,a1))+'" fill="'+x.color+'" data-i="'+i+'" class="sl"/>';
+    a+=frac*2*Math.PI;});
+  el.innerHTML='<svg viewBox="0 0 '+S+' '+S+'" width="'+S+'" height="'+S+'" role="img" aria-label="Spending by category">'+s+
+    '<text x="'+c+'" y="'+(c-2)+'" text-anchor="middle" style="fill:var(--text);font-size:18px;font-weight:650" class="num">'+esc(usdShort(total))+'</text>'+
+    '<text x="'+c+'" y="'+(c+16)+'" text-anchor="middle" class="ax">'+esc(o.centerLabel||'spent')+'</text></svg>';
+  legendEl.innerHTML=slices.map((x,i)=>'<div class="lg" data-i="'+i+'"><span class="sw" style="background:'+x.color+'"></span><span class="ln">'+esc(x.label)+'</span><span class="lv num">'+usd(x.value)+'</span><span class="lp num">'+Math.round(x.value/total*100)+'%</span></div>').join('');
+  el.querySelectorAll('.sl').forEach(p=>{const x=slices[+p.dataset.i];const f=e=>tipShow(e,'<b>'+esc(x.label)+'</b><br>'+usd(x.value,2)+' · '+Math.round(x.value/total*100)+'%');p.addEventListener('pointermove',f);p.addEventListener('pointerdown',f);p.addEventListener('pointerleave',tipHide);});
+}
+
+// Workout calendar: 8 weeks × 7 days, filled when you worked out
+function workoutGrid(el,workouts,weekStartStr,weeks=8){
+  const by={};workouts.forEach(w=>by[w.date]=w.types);
+  const today=fmtDate(new Date());const start=parseD(weekStartStr);start.setDate(start.getDate()-7*(weeks-1));
+  let h='<div class="wgrid"><div class="wrow"><span class="wl"></span>'+['M','T','W','T','F','S','S'].map(d=>'<span class="wh">'+d+'</span>').join('')+'</div>';
+  for(let wi=0;wi<weeks;wi++){
+    const ws=new Date(start);ws.setDate(ws.getDate()+7*wi);
+    h+='<div class="wrow"><span class="wl">'+ws.toLocaleDateString('en-US',{month:'short',day:'numeric'})+'</span>';
+    for(let d=0;d<7;d++){const dd=new Date(ws);dd.setDate(dd.getDate()+d);const k=fmtDate(dd);const t=(by[k]||[]).filter(x=>x!=='rest');
+      const fut=k>today;h+='<span class="wc'+(t.length?' on':'')+(fut?' fut':'')+(k===today?' now':'')+'" title="'+esc(niceDate(k)+(t.length?': '+t.join(', '):''))+'"></span>';}
+    h+='</div>';
+  }
+  el.innerHTML=h+'</div>';
+}
+
+/* ───────── shared insights data ───────── */
+let insightsData=null,insightsAt=0;
+async function getInsights(force){
+  if(!force&&insightsData&&Date.now()-insightsAt<60000)return insightsData;
+  insightsData=await api('/api/insights?date='+fmtDate(new Date()));insightsAt=Date.now();return insightsData;
+}
+function invalidateInsights(){insightsAt=0;}
+function weekBars(workouts,weekStartStr,weeks=8){
+  const worked=new Set(workouts.filter(w=>w.types.some(t=>t!=='rest')).map(w=>w.date));
+  return Array.from({length:weeks},(_,i)=>{const s=parseD(weekStartStr);s.setDate(s.getDate()-7*(weeks-1-i));let n=0;for(let d=0;d<7;d++){const x=new Date(s);x.setDate(x.getDate()+d);if(worked.has(fmtDate(x)))n++;}
+    return {label:s.toLocaleDateString('en-US',{month:'numeric',day:'numeric'}),value:n,tip:'<b>'+n+' workout day'+(n===1?'':'s')+'</b><br>week of '+s.toLocaleDateString('en-US',{month:'short',day:'numeric'})};});
+}
+function lastNDays(n){return Array.from({length:n},(_,i)=>{const d=new Date();d.setDate(d.getDate()-(n-1-i));return fmtDate(d);});}
+
+/* Today: weight trend + workouts per week */
+async function renderTodayCharts(){
+  try{
+    const d=await getInsights();
+    lineChart($('c-weight'),d.weights.filter(w=>w.date>=lastNDays(60)[0]).map(w=>({x:w.date,y:w.lb})),{target:d.targets.weightLb,targetLabel:d.targets.weightLb?d.targets.weightLb+' lb target':'',fmt:v=>v.toFixed(0),tipFmt:v=>v.toFixed(1)+' lb',label:'Weight, last 60 days',empty:'Log your weight to see the trend'});
+    barChart($('c-workweeks'),weekBars(d.workouts,d.weekStart),{target:d.targets.workouts,targetLabel:d.targets.workouts?'target '+d.targets.workouts:'',color:'var(--good)',label:'Workout days per week',showLast:true});
+  }catch(_){}
+}
+/* Lists: items checked off per week */
+async function renderListsChart(){
+  try{
+    const d=await getInsights();const ws=d.weekStart;
+    const bars=Array.from({length:8},(_,i)=>{const s=parseD(ws);s.setDate(s.getDate()-7*(7-i));const e=new Date(s);e.setDate(e.getDate()+7);
+      const n=d.itemsDone.filter(x=>x>=fmtDate(s)&&x<fmtDate(e)).length;return {label:s.toLocaleDateString('en-US',{month:'numeric',day:'numeric'}),value:n,tip:'<b>'+n+' checked off</b><br>week of '+s.toLocaleDateString('en-US',{month:'short',day:'numeric'})};});
+    barChart($('c-done'),bars,{color:'var(--good)',label:'Items checked off per week',showLast:true,empty:'Check off items to see your pace'});
+  }catch(_){}
+}
+/* Money: category donut with a week/month switch, and spending pace this month */
+let donutRange='month';
+function setDonutRange(r){donutRange=r;document.querySelectorAll('#donut-seg button').forEach(b=>b.classList.toggle('on',b.dataset.r===r));renderMoneyCharts();}
+async function renderMoneyCharts(){
+  try{
+    const d=await getInsights(),m=d.money;
+    if(!m.hasBanks){emptyChart($('c-donut'),'Connect a bank to see where your money goes');$('c-donut-legend').innerHTML='';emptyChart($('c-pace'),'Connect a bank to see your spending pace');return;}
+    const rows=donutRange==='week'?m.weekByCat:m.monthByCat;
+    // Colors follow the category, not its rank: the month's top categories fix the order for both views.
+    const shown=m.monthByCat.slice(0,CAT_COLORS.length).map(c=>c.category).sort((a,b)=>CAT_ORDER.indexOf(a)-CAT_ORDER.indexOf(b));
+    const main=rows.filter(r=>shown.includes(r.category)),rest=rows.filter(r=>!shown.includes(r.category));
+    const slices=main.map(r=>({key:r.category,label:catLabel(r.category),value:r.total,color:catColor(r.category,shown)}));
+    const other=rest.reduce((s,r)=>s+r.total,0);if(other>0)slices.push({key:'OTHER',label:'Other',value:other,color:OTHER_COLOR});
+    slices.sort((a,b)=>b.value-a.value);
+    donut($('c-donut'),$('c-donut-legend'),slices,{centerLabel:donutRange==='week'?'this week':'this month',empty:donutRange==='week'?'No spending this week yet':'No spending this month yet'});
+    // cumulative spend this month vs an even pace of the weekly budget
+    const days=[];const ms=parseD(d.monthStart),t=fmtDate(new Date());let cum=0;
+    const byDay={};m.spendDaily.forEach(x=>byDay[x.date]=x.total);
+    for(const dd=new Date(ms);fmtDate(dd)<=t;dd.setDate(dd.getDate()+1)){const k=fmtDate(dd);cum+=byDay[k]||0;days.push({x:k,y:cum});}
+    const b=d.targets.weeklyBudget;const endOfMonth=new Date(ms.getFullYear(),ms.getMonth()+1,0);
+    lineChart($('c-pace'),days,{zero:true,fmt:v=>usdShort(v),tipFmt:v=>usd(v)+' so far',label:'Spending so far this month',
+      target:b?b/7*endOfMonth.getDate():null,targetLabel:b?'budget for the month':''});
+  }catch(_){}
+}
+/* Food: calories for the last 14 days against the target */
+async function renderFoodChart(){
+  try{
+    const d=await getInsights();const by={};d.food.forEach(f=>by[f.date]=f);
+    const bars=lastNDays(14).map(k=>{const f=by[k];return {label:parseD(k).toLocaleDateString('en-US',{weekday:'narrow'}),value:f?f.kcal:0,
+      tip:f?'<b>'+f.kcal.toLocaleString()+' kcal</b><br>'+f.protein+' g protein · '+niceDate(k,{weekday:'short',month:'short',day:'numeric'}):'<b>Not logged</b><br>'+niceDate(k,{weekday:'short',month:'short',day:'numeric'})};});
+    barChart($('c-kcal'),bars,{target:d.targets.kcal,targetLabel:d.targets.kcal?d.targets.kcal.toLocaleString()+' kcal':'',fmt:v=>v>=1000?(v/1000).toFixed(1)+'k':Math.round(v),label:'Calories, last 14 days',empty:'Log food to see your daily calories'});
+  }catch(_){}
+}
+
+/* ───────── INSIGHTS page ───────── */
+const TONE={warn:['Needs attention','var(--warn)'],good:['Going well','var(--good)'],info:['Worth knowing','var(--accent)']};
+async function loadInsights(){
+  try{
+    const d=await getInsights(true);
+    $('insights-loading').style.display='none';$('insights').style.display='block';
+    const groups=['warn','good','info'].map(t=>[t,d.insights.filter(x=>x.tone===t)]).filter(g=>g[1].length);
+    $('ins-list').innerHTML=groups.map(([t,items])=>'<div class="section-title" style="color:'+TONE[t][1]+'">'+TONE[t][0]+'</div>'+
+      items.map(x=>'<div class="ins"><span class="bullet" style="background:'+TONE[t][1]+'"></span><div><div class="ia">'+esc(x.area)+'</div><div class="it">'+esc(x.title)+'</div>'+(x.detail?'<div class="sub">'+esc(x.detail)+'</div>':'')+'</div></div>').join('')).join('');
+
+    // weight with a dashed projection to the target
+    const w=d.weights.map(p=>({x:p.date,y:p.lb}));let ext=[];
+    const recent=w.filter(p=>p.x>=lastNDays(28)[0]);
+    if(recent.length>=4&&d.targets.weightLb){
+      const n=recent.length,xs=recent.map(p=>parseD(p.x).getTime()/864e5),mx=xs.reduce((a,b)=>a+b)/n,my=recent.reduce((a,p)=>a+p.y,0)/n;
+      let nu=0,de=0;recent.forEach((p,i)=>{nu+=(xs[i]-mx)*(p.y-my);de+=(xs[i]-mx)**2;});const sl=de?nu/de:0;const last=w.at(-1);
+      if(sl>0.005&&d.targets.weightLb>last.y){const days=(d.targets.weightLb-last.y)/sl;const shown=Math.min(days,45);const e=parseD(last.x);e.setDate(e.getDate()+Math.round(shown));ext=[{x:fmtDate(e),y:last.y+sl*shown}];
+        const hitD=parseD(last.x);hitD.setDate(hitD.getDate()+Math.round(days));var projNote='Dashed line: the last 4 weeks\' pace, 45 days ahead. At that pace you reach '+d.targets.weightLb+' lb around '+hitD.toLocaleDateString('en-US',{month:'short',day:'numeric',year:hitD.getFullYear()!==new Date().getFullYear()?'numeric':undefined})+'.';}
+    }
+    lineChart($('ci-weight'),w,{target:d.targets.weightLb,targetLabel:d.targets.weightLb?d.targets.weightLb+' lb':'',extend:ext,fmt:v=>v.toFixed(0),tipFmt:v=>v.toFixed(1)+' lb',label:'Weight trend',empty:'Log your weight to see a trend'});
+    $('ci-weight-note').textContent=ext.length?projNote:'';
+    workoutGrid($('ci-grid'),d.workouts,d.weekStart);
+
+    // this month vs last month by category
+    const m=d.money;
+    if(m.hasBanks){
+      const cats=[...new Set([...m.monthByCat.slice(0,5).map(c=>c.category)])];
+      const last=c=>(m.lastMonthByCat.find(x=>x.category===c)||{}).total||0,cur=c=>(m.monthByCat.find(x=>x.category===c)||{}).total||0;
+      const max=Math.max(1,...cats.map(c=>Math.max(cur(c),last(c))));
+      $('ci-months').innerHTML='<div class="row" style="gap:14px;margin-bottom:10px;font-size:12px"><span class="row" style="gap:6px"><span class="sw" style="background:var(--accent)"></span>This month</span><span class="row" style="gap:6px"><span class="sw" style="background:var(--faint)"></span>All of last month</span></div>'+
+        cats.map(c=>'<div style="margin-bottom:12px"><div class="row between" style="font-size:13px;margin-bottom:6px"><span>'+esc(catLabel(c))+'</span><span class="num sub">'+usd(cur(c))+' <span class="faint">/ '+usd(last(c))+'</span></span></div>'+
+          '<div class="bar" style="margin-bottom:3px"><i style="width:'+(cur(c)/max*100)+'%"></i></div><div class="bar"><i style="width:'+(last(c)/max*100)+'%;background:var(--faint)"></i></div></div>').join('')+
+        (m.topMerchants.length?'<div class="section-title" style="margin-top:16px">Top merchants this month</div>'+m.topMerchants.map(x=>'<div class="tx"><div class="n">'+esc(x.name)+' <span class="faint">· '+x.n+'×</span></div><div class="num">'+usd(x.total)+'</div></div>').join(''):'');
+    }else $('ci-months').innerHTML='<div class="empty">Connect a bank on the Money tab to compare months.</div>';
+
+    // loan burndown in rupees
+    lineChart($('ci-loan'),d.loan.map(p=>({x:p.date,y:p.remainingInr})),{zero:true,fmt:v=>inrShort(v),tipFmt:v=>inr(v)+' left',color:'var(--good)',label:'Loan left',empty:'Log loan payments on the Money tab'});
+  }catch(e){$('insights-loading').innerHTML=esc(e.message);}
 }
 
 /* ───────── start ───────── */

@@ -169,3 +169,43 @@ test('loan payment needs the remaining balance in rupees', async () => {
   const ins = queries.find(q => /INSERT INTO loan_payments/.test(q.text));
   assert.deepStrictEqual(ins.values, ['2027-01-15', 375000, 1450000]);
 });
+
+test('insights: weight trend projects the target date', () => {
+  const { buildInsights } = require('../lib/handlers/insights');
+  const weights = [];
+  for (let i = 0; i <= 28; i += 2) { // +0.5 lb a week
+    const d = new Date(Date.parse('2027-02-01T12:00:00Z') - (28 - i) * 864e5).toISOString().slice(0, 10);
+    weights.push({ date: d, lb: 150 + i * (0.5 / 7) });
+  }
+  const out = buildInsights({
+    today: '2027-02-01', settings: { weightTargetLb: 160, workoutsTarget: 4 },
+    weights, workouts: [], food: [], loan: [], lists: [], week: {}, screen: [],
+    money: { hasBanks: false },
+  });
+  const w = out.find(x => x.area === 'Weight' && /Gaining/.test(x.title));
+  assert.ok(w, JSON.stringify(out));
+  assert.match(w.title, /0\.5 lb a week/);
+  assert.ok(out.some(x => x.area === 'Workouts' && /days since the last workout/.test(x.title)));
+  assert.strictEqual(out[0].tone, 'warn'); // warnings first
+});
+
+test('insights: flags a list due soon and an unset Saturday plan on Thursday', () => {
+  const { buildInsights } = require('../lib/handlers/insights');
+  const out = buildInsights({
+    today: '2027-02-18', settings: {}, weights: [], workouts: [], food: [], loan: [], screen: [],
+    lists: [{ name: 'Piano', goal: 'One piece', target_date: '2027-02-28', undone: 2 }],
+    week: { saturdayPlan: '' }, money: { hasBanks: false },
+  });
+  assert.ok(out.some(x => x.title === 'Piano: 10 days left, 2 items open'));
+  assert.ok(out.some(x => x.area === 'Weekend'));
+});
+
+test('insights: loan payoff pace from rupee payments', () => {
+  const { buildInsights } = require('../lib/handlers/insights');
+  const out = buildInsights({
+    today: '2027-03-01', settings: {}, weights: [], workouts: [], food: [], lists: [], week: {}, screen: [],
+    loan: [{ date: '2027-01-01', paidInr: 375000, remainingInr: 1450000 }, { date: '2027-02-01', paidInr: 375000, remainingInr: 1075000 }],
+    money: { hasBanks: false },
+  });
+  assert.ok(out.some(x => x.area === 'Loan' && /a month/.test(x.title)), JSON.stringify(out));
+});
